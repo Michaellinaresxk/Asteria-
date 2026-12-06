@@ -45,3 +45,15 @@ VITE_NASA_API_KEY=your_key_here
 ```
 
 The photo gallery also uses Wikimedia Commons, which needs no key. Near-Earth asteroid data is requested one week at a time and cached, so normal browsing stays well below the `DEMO_KEY` limit.
+
+## Sky map
+
+The `/cielo` view calculates the Sun, Moon, planet, star and constellation positions locally with [astronomy-engine](https://github.com/astronexus/AstronomyEngine), using the observer's location and time. No API key or network request is needed. Star positions and constellation lines come from compact catalogs in `src/assets/catalogs/` (derived from [d3-celestial](https://github.com/ofrohn/d3-celestial)); see the README in that folder. The time slider simulates other moments, and the constellation guide can link to a highlighted constellation in the map.
+
+## Observing conditions
+
+The dashboard's "Condiciones para observar" card combines three keyless sources: [NOAA SWPC](https://services.swpc.noaa.gov/) (planetary K index and OVATION aurora probability at the observer's nearest grid cell) and [Open-Meteo](https://open-meteo.com/) (current cloud cover). Each source fails independently; the raw aurora grid is cached for 15 minutes and the combined results for 10 minutes.
+
+## Launches
+
+`/lanzamientos` shows upcoming launches from [The Space Devs · Launch Library 2](https://thespacedevs.com/llapi) (no key). The dashboard includes a live countdown card and the launches view can play available YouTube webcasts inside the app. Responses are cached for 5 minutes.

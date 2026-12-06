@@ -2,76 +2,106 @@
 import { computed } from 'vue';
 
 import { PLANET_VISUALS } from '@/features/planets/data/planetVisuals';
-import type { VisiblePlanet } from '@/shared/types/sky';
+import type { ProjectedConstellation, SkyBody, SkyPoint, SkyStar } from '@/shared/types/sky';
 
-import { planetLabel } from '../utils/labels';
+import { projectHorizontal } from '../utils/coordinates';
 
-const props = defineProps<{
-  planets: VisiblePlanet[];
+const props = withDefaults(defineProps<{
+  bodies: SkyBody[];
+  stars?: SkyStar[];
+  constellations?: ProjectedConstellation[];
   selected?: string;
-}>();
+  highlight?: string;
+  showLines?: boolean;
+  showLabels?: boolean;
+}>(), {
+  stars: () => [],
+  constellations: () => [],
+  selected: '',
+  highlight: '',
+  showLines: true,
+  showLabels: true,
+});
 
-const emit = defineEmits<{ select: [name: string] }>();
+const emit = defineEmits<{ select: [id: string] }>();
 
 const CENTER = 160;
 const RADIUS = 140;
 
-interface PlottedPlanet {
-  name: string;
+interface PlottedBody {
+  id: string;
   label: string;
   x: number;
   y: number;
   size: number;
   color: string;
   texture?: string;
-  altitude: number;
 }
 
-const plotted = computed<PlottedPlanet[]>(() =>
-  props.planets
-    .filter((planet) => planet.altitude > 0)
-    .map((planet) => {
-      const distance = ((90 - Math.min(planet.altitude, 90)) / 90) * RADIUS;
-      const angle = (planet.azimuth * Math.PI) / 180;
-      const visual = PLANET_VISUALS[planet.name.toLowerCase()];
-
+const plottedBodies = computed<PlottedBody[]>(() =>
+  props.bodies
+    .filter((body) => body.altitude > 0)
+    .map((body) => {
+      const point = projectHorizontal(body.altitude, body.azimuth, CENTER, RADIUS);
+      const visual = PLANET_VISUALS[body.id];
       return {
-        name: planet.name,
-        label: planetLabel(planet.name),
-        x: CENTER + distance * Math.sin(angle),
-        y: CENTER - distance * Math.cos(angle),
-        size: Math.max(5, Math.min(13, 8 - planet.magnitude * 1.2)),
+        id: body.id,
+        label: body.name,
+        x: point.x,
+        y: point.y,
+        size: Math.max(5, Math.min(13, 8 - body.magnitude * 1.2)),
         color: visual?.color ?? '#e2e8f0',
         texture: visual?.texture,
-        altitude: planet.altitude,
       };
     })
-    .sort((a, b) => b.altitude - a.altitude),
+    .sort((a, b) => b.size - a.size),
 );
 
-const stars = (() => {
-  let seed = 42;
-  const random = () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
+const plottedStars = computed(() =>
+  props.stars
+    .filter((star) => star.altitude > -2)
+    .map((star) => {
+      const point = projectHorizontal(star.altitude, star.azimuth, CENTER, RADIUS);
+      return {
+        id: star.id,
+        label: star.label,
+        magnitude: star.magnitude,
+        x: point.x,
+        y: point.y,
+        radius: Math.max(0.55, Math.min(2.6, 2.4 - star.magnitude * 0.3)),
+      };
+    }),
+);
 
-  return Array.from({ length: 80 }, () => {
-    const angle = random() * Math.PI * 2;
-    const distance = Math.sqrt(random()) * 134;
-    return {
-      x: CENTER + distance * Math.cos(angle),
-      y: CENTER + distance * Math.sin(angle),
-      size: 0.5 + random() * 1.4,
-      delay: `${(random() * 4).toFixed(2)}s`,
-    };
-  });
-})();
+function toSegment(a: SkyPoint, b: SkyPoint) {
+  return { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+}
+
+const plottedLines = computed(() => {
+  const segments: Array<{ id: string; key: string; x1: number; y1: number; x2: number; y2: number }> = [];
+  for (const constellation of props.constellations) {
+    constellation.segments.forEach((segment, segmentIndex) => {
+      for (let i = 1; i < segment.length; i += 1) {
+        const previous = segment[i - 1]!;
+        const current = segment[i]!;
+        if (!previous.visible || !current.visible) continue;
+        segments.push({
+          id: constellation.id,
+          key: `${constellation.id}-${segmentIndex}-${i}`,
+          ...toSegment(previous, current),
+        });
+      }
+    });
+  }
+  return segments;
+});
+
+const isEmpty = computed(() => !plottedBodies.value.length && !plottedStars.value.length);
 </script>
 
 <template>
   <div class="sky-map">
-    <svg viewBox="0 0 320 320" role="img" aria-label="Mapa del cielo con los planetas sobre el horizonte">
+    <svg viewBox="0 0 320 320" role="img" aria-label="Mapa del cielo con estrellas, constelaciones y planetas">
       <defs>
         <radialGradient id="sky-gradient" cx="50%" cy="45%" r="65%">
           <stop offset="0%" stop-color="#152554" />
@@ -85,21 +115,42 @@ const stars = (() => {
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
-        <clipPath v-for="(planet, index) in plotted" :id="`planet-clip-${index}`" :key="planet.name">
-          <circle :cx="planet.x" :cy="planet.y" :r="planet.size" />
+        <clipPath v-for="(body, index) in plottedBodies" :id="`planet-clip-${index}`" :key="body.id">
+          <circle :cx="body.x" :cy="body.y" :r="body.size" />
         </clipPath>
       </defs>
 
       <circle :cx="CENTER" :cy="CENTER" r="150" fill="url(#sky-gradient)" />
+
+      <g v-if="showLines" class="constellation-lines">
+        <line
+          v-for="segment in plottedLines"
+          :key="segment.key"
+          class="constellation-line"
+          :class="{ highlighted: segment.id === highlight }"
+          :x1="segment.x1"
+          :y1="segment.y1"
+          :x2="segment.x2"
+          :y2="segment.y2"
+        />
+      </g>
+
       <circle
-        v-for="star in stars"
-        :key="`${star.x}-${star.y}`"
+        v-for="star in plottedStars"
+        :key="star.id"
         class="star"
         :cx="star.x"
         :cy="star.y"
-        :r="star.size"
-        :style="{ animationDelay: star.delay }"
+        :r="star.radius"
       />
+      <text
+        v-for="star in plottedStars"
+        v-show="showLabels && star.magnitude < 1.8 && star.label"
+        :key="`label-${star.id}`"
+        class="star-label"
+        :x="star.x + 3"
+        :y="star.y - 2"
+      >{{ star.label }}</text>
 
       <circle class="guide" :cx="CENTER" :cy="CENTER" :r="RADIUS" />
       <circle class="guide guide-inner" :cx="CENTER" :cy="CENTER" :r="RADIUS / 3" />
@@ -111,53 +162,60 @@ const stars = (() => {
       <text class="compass" x="20" y="165" text-anchor="middle">O</text>
 
       <g
-        v-for="(planet, index) in plotted"
-        :key="planet.name"
+        v-for="(body, index) in plottedBodies"
+        :key="body.id"
         class="planet"
-        :class="{ selected: selected === planet.name }"
+        :class="{ selected: selected === body.id }"
         role="button"
         tabindex="0"
-        :aria-label="`Ver datos de ${planet.label}`"
-        @click="emit('select', planet.name)"
-        @keydown.enter="emit('select', planet.name)"
-        @keydown.space.prevent="emit('select', planet.name)"
+        :aria-label="`Ver datos de ${body.label}`"
+        @click="emit('select', body.id)"
+        @keydown.enter="emit('select', body.id)"
+        @keydown.space.prevent="emit('select', body.id)"
       >
-        <circle class="glow" :cx="planet.x" :cy="planet.y" :r="planet.size + 4" :fill="planet.color" filter="url(#planet-glow)" />
-        <circle class="selection" :cx="planet.x" :cy="planet.y" :r="planet.size + 7" />
+        <circle class="glow" :cx="body.x" :cy="body.y" :r="body.size + 4" :fill="body.color" filter="url(#planet-glow)" />
+        <circle class="selection" :cx="body.x" :cy="body.y" :r="body.size + 7" />
         <image
-          v-if="planet.texture"
-          :href="planet.texture"
-          :x="planet.x - planet.size"
-          :y="planet.y - planet.size"
-          :width="planet.size * 2"
-          :height="planet.size * 2"
+          v-if="body.texture"
+          :href="body.texture"
+          :x="body.x - body.size"
+          :y="body.y - body.size"
+          :width="body.size * 2"
+          :height="body.size * 2"
           preserveAspectRatio="xMidYMid slice"
           :clip-path="`url(#planet-clip-${index})`"
         />
-        <circle v-else :cx="planet.x" :cy="planet.y" :r="planet.size" :fill="planet.color" />
-        <text class="planet-label" :x="planet.x" :y="planet.y - planet.size - 7" text-anchor="middle">{{ planet.label }}</text>
+        <circle v-else :cx="body.x" :cy="body.y" :r="body.size" :fill="body.color" />
+        <text class="planet-label" :x="body.x" :y="body.y - body.size - 7" text-anchor="middle">{{ body.label }}</text>
       </g>
     </svg>
 
-    <p v-if="!plotted.length" class="empty">No hay objetos sobre el horizonte en este momento.</p>
-    <p v-else class="legend">Toca un astro en el mapa para ver sus datos · círculos = 30° y 60° de altitud</p>
+    <p v-if="isEmpty" class="empty">No hay objetos sobre el horizonte en este momento.</p>
+    <p v-else class="legend">Toca un astro para ver sus datos · círculos = 30° y 60° de altitud</p>
   </div>
 </template>
 
 <style scoped lang="scss">
 .sky-map { width: 100%; max-width: 460px; margin: 0 auto; }
 svg { display: block; width: 100%; height: auto; }
-.star { fill: #fff; animation: twinkle 3.2s ease-in-out infinite; }
+.constellation-line { stroke: rgba(125, 211, 252, 0.22); stroke-width: 0.7; stroke-linecap: round; }
+.constellation-line.highlighted { stroke: rgba(134, 239, 172, 0.85); stroke-width: 1.4; }
+.star { fill: #fff; }
+.star-label {
+  fill: rgba(224, 242, 254, 0.8);
+  font-size: 6px;
+  font-family: inherit;
+  paint-order: stroke;
+  stroke: rgba(5, 11, 28, 0.9);
+  stroke-width: 2px;
+}
 .guide { fill: none; stroke: rgba(125, 211, 252, 0.16); stroke-width: 1; }
 .guide-inner { stroke-dasharray: 3 6; }
 .compass { fill: rgba(245, 247, 255, 0.7); font-size: 11px; font-weight: 700; }
 .planet { cursor: pointer; }
-.glow { opacity: 0.35; animation: pulse 3s ease-in-out infinite; }
+.glow { opacity: 0.35; }
 .selection { fill: none; stroke: #7dd3fc; stroke-width: 1.5; opacity: 0; }
 .planet.selected .selection { opacity: 1; }
 .planet-label { fill: #f5f7ff; font-size: 11px; font-weight: 700; paint-order: stroke; stroke: rgba(5, 11, 28, 0.9); stroke-width: 3px; }
 .legend, .empty { margin: 8px 0 0; text-align: center; font-size: 0.8rem; color: rgba(245, 247, 255, 0.7); }
-@keyframes twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.95; } }
-@keyframes pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.55; } }
-@media (prefers-reduced-motion: reduce) { .star, .glow { animation: none; } }
 </style>

@@ -7,9 +7,12 @@ describe('constellation visibility', () => {
     expect(getSeason(new Date('2026-01-15'), 40)).toBe('winter');
   });
 
-  it('returns visible constellations for season and hemisphere', () => {
-    const visible = getVisibleConstellations(new Date('2026-01-15'), 40);
-    expect(visible.some((c) => c.id === 'orion')).toBe(true);
-    expect(visible.every((c) => c.hemisphere === 'north' || c.hemisphere === 'both')).toBe(true);
+  it('computes visibility from real altitude for the observer', () => {
+    const madrid = getVisibleConstellations(new Date('2026-01-15T21:00:00Z'), 40, -3.7);
+    expect(madrid.some((c) => c.id === 'orion')).toBe(true);
+    expect(madrid.some((c) => c.id === 'crux')).toBe(false);
+
+    const south = getVisibleConstellations(new Date('2026-04-15T21:00:00Z'), -30, -70);
+    expect(south.some((c) => c.id === 'crux')).toBe(true);
   });
 });

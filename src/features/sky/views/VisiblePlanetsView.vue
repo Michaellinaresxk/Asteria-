@@ -1,59 +1,75 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
 
+import constellationInfoJson from '@/assets/catalogs/constellationInfo.json';
 import { useLocation } from '@/features/astronomy/composables/useLocation';
 import { PLANET_VISUALS } from '@/features/planets/data/planetVisuals';
-import { getVisiblePlanets } from '@/shared/services/visiblePlanets';
-import type { VisiblePlanet } from '@/shared/types/sky';
+import type { CatalogConstellationInfo } from '@/shared/types/sky';
 
 import SkyMap from '../components/SkyMap.vue';
-import { planetLabel } from '../utils/labels';
+import { useSkyCoordinates } from '../composables/useSkyCoordinates';
+import { formatDec, formatRa, getRiseSet } from '../utils/coordinates';
 
+const constellationNames = new Map(
+  (constellationInfoJson as CatalogConstellationInfo[]).map((entry) => [entry.id, entry.name]),
+);
+
+const route = useRoute();
 const { location, locating, locationError, requestGeolocation } = useLocation();
-const planets = ref<VisiblePlanet[]>([]);
-const loading = ref(false);
-const error = ref('');
+const { bodies, stars, constellations, observer, effectiveDate, offsetMinutes, timeLabel } =
+  useSkyCoordinates(location);
+
 const aboveHorizonOnly = ref(true);
-const selectedPlanet = ref('');
+const selectedId = ref('');
+const showLines = ref(true);
+const showLabels = ref(true);
+
+const highlight = computed(() => {
+  const query = route.query.constel;
+  return typeof query === 'string' ? query : '';
+});
+
+const highlightName = computed(() => constellationNames.get(highlight.value) ?? highlight.value);
 
 const filtered = computed(() =>
-  planets.value
-    .filter((p) => !aboveHorizonOnly.value || p.altitude > 0)
+  bodies.value
+    .filter((body) => !aboveHorizonOnly.value || body.altitude > 0)
     .sort((a, b) => b.altitude - a.altitude),
 );
 
-async function load() {
-  loading.value = true;
-  error.value = '';
-  try {
-    planets.value = await getVisiblePlanets(location.value.latitude, location.value.longitude);
-  } catch {
-    error.value = 'No se pudieron cargar los planetas visibles. Intenta de nuevo.';
-    planets.value = [];
-  } finally {
-    loading.value = false;
-  }
+const selected = computed(() => bodies.value.find((body) => body.id === selectedId.value) ?? null);
+
+const nextRise = computed(() =>
+  selected.value ? getRiseSet(selected.value.id, effectiveDate.value, observer.value, 1) : null,
+);
+
+function formatTime(date: Date | null): string {
+  if (!date) return '—';
+  return new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' }).format(date);
 }
 
-function formatDirection(azimuth: number) {
-  const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+function formatDirection(azimuth: number): string {
+  const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
   return dirs[Math.round(azimuth / 45) % 8];
 }
 
-function planetTexture(name: string): string | undefined {
-  return PLANET_VISUALS[name.toLowerCase()]?.texture;
+function planetTexture(id: string): string | undefined {
+  return PLANET_VISUALS[id]?.texture;
 }
 
-onMounted(load);
-watch(() => [location.value.latitude, location.value.longitude], load);
+onMounted(() => {
+  const first = filtered.value[0];
+  if (first) selectedId.value = first.id;
+});
 </script>
 
 <template>
   <div class="sky-view">
     <header class="hero">
       <p class="eyebrow">Cielo esta noche</p>
-      <h1>Planetas visibles</h1>
-      <p class="subtitle">Qué puedes ver desde {{ location.label }} ahora mismo.</p>
+      <h1>Mapa del cielo</h1>
+      <p class="subtitle">Estrellas, constelaciones y planetas calculados para {{ location.label }}.</p>
     </header>
 
     <section class="card controls">
@@ -61,56 +77,91 @@ watch(() => [location.value.latitude, location.value.longitude], load);
         <button class="action-btn" type="button" :disabled="locating" @click="requestGeolocation">
           {{ locating ? 'Obteniendo...' : 'Usar mi ubicación' }}
         </button>
-        <button class="action-btn secondary" type="button" @click="load">Actualizar</button>
+        <button class="action-btn secondary" type="button" @click="offsetMinutes = 0">Volver a ahora</button>
       </div>
-      <label class="toggle">
-        <input v-model="aboveHorizonOnly" type="checkbox">
-        <span>Solo sobre el horizonte</span>
+      <label class="slider-label" for="time-slider">
+        Hora simulada: <strong>{{ timeLabel }}</strong>
+        <span v-if="offsetMinutes !== 0" class="offset">{{ offsetMinutes > 0 ? '+' : '' }}{{ offsetMinutes }} min</span>
       </label>
+      <input
+        id="time-slider"
+        v-model.number="offsetMinutes"
+        class="time-slider"
+        type="range"
+        min="-180"
+        max="360"
+        step="30"
+      >
+      <div class="toggles">
+        <label class="toggle">
+          <input v-model="aboveHorizonOnly" type="checkbox">
+          <span>Solo sobre el horizonte</span>
+        </label>
+        <label class="toggle">
+          <input v-model="showLines" type="checkbox">
+          <span>Líneas</span>
+        </label>
+        <label class="toggle">
+          <input v-model="showLabels" type="checkbox">
+          <span>Nombres</span>
+        </label>
+      </div>
       <p v-if="locationError" class="status error">{{ locationError }}</p>
+      <p v-if="highlight" class="status highlight-status">
+        Constelación resaltada: <strong>{{ highlightName }}</strong>
+      </p>
     </section>
 
-    <section v-if="!loading && !error && planets.length" class="card map-card">
+    <section class="card map-card">
       <div class="map-head">
         <div>
           <p class="eyebrow">Mapa del cielo</p>
           <h2>Tu cielo en tiempo real</h2>
         </div>
-        <span class="map-count">{{ filtered.length }} sobre el horizonte</span>
+        <span class="map-count">{{ bodies.filter((body) => body.altitude > 0).length }} astros sobre el horizonte</span>
       </div>
-      <SkyMap :planets="planets" :selected="selectedPlanet" @select="selectedPlanet = $event" />
+      <SkyMap
+        :bodies="bodies"
+        :stars="stars"
+        :constellations="constellations"
+        :selected="selectedId"
+        :highlight="highlight"
+        :show-lines="showLines"
+        :show-labels="showLabels"
+        @select="selectedId = $event"
+      />
     </section>
 
-    <p v-if="loading" class="status">Cargando planetas visibles...</p>
-    <p v-else-if="error" class="status error">{{ error }}</p>
-
-    <div v-else class="planet-grid">
+    <div class="planet-grid">
       <article
-        v-for="planet in filtered"
-        :key="planet.name"
+        v-for="body in filtered"
+        :key="body.id"
         class="card planet-card"
-        :class="{ selected: selectedPlanet === planet.name }"
-        @click="selectedPlanet = planet.name"
+        :class="{ selected: selectedId === body.id }"
+        @click="selectedId = body.id"
       >
         <div class="top">
           <div class="planet-title">
-            <img v-if="planetTexture(planet.name)" class="planet-avatar" :src="planetTexture(planet.name)" :alt="planetLabel(planet.name)">
-            <span v-else class="planet-avatar sun-avatar" aria-hidden="true">☀</span>
-            <h2>{{ planetLabel(planet.name) }}</h2>
+            <img v-if="planetTexture(body.id)" class="planet-avatar" :src="planetTexture(body.id)" :alt="body.name">
+            <span v-else class="planet-avatar sun-avatar" aria-hidden="true">✦</span>
+            <h2>{{ body.name }}</h2>
           </div>
-          <span class="badge" :class="{ visible: planet.altitude > 0 }">
-            {{ planet.altitude > 0 ? 'Sobre horizonte' : 'Bajo horizonte' }}
+          <span class="badge" :class="{ visible: body.altitude > 0 }">
+            {{ body.altitude > 0 ? 'Sobre horizonte' : 'Bajo horizonte' }}
           </span>
         </div>
-        <p class="constellation">Constelación: {{ planet.constellation }}</p>
+        <p class="constellation">Constelación: {{ constellationNames.get(body.constellation) ?? body.constellation }}</p>
         <dl class="stats">
-          <div><dt>Altitud</dt><dd>{{ planet.altitude.toFixed(1) }}°</dd></div>
-          <div><dt>Dirección</dt><dd>{{ formatDirection(planet.azimuth) }} ({{ planet.azimuth.toFixed(0) }}°)</dd></div>
-          <div><dt>Magnitud</dt><dd>{{ planet.magnitude.toFixed(2) }}</dd></div>
-          <div><dt>A simple vista</dt><dd>{{ planet.nakedEyeObject ? 'Sí' : 'No' }}</dd></div>
+          <div><dt>Altitud</dt><dd>{{ body.altitude.toFixed(1) }}°</dd></div>
+          <div><dt>Dirección</dt><dd>{{ formatDirection(body.azimuth) }} ({{ body.azimuth.toFixed(0) }}°)</dd></div>
+          <div><dt>Ascensión recta</dt><dd>{{ formatRa(body.ra) }}</dd></div>
+          <div><dt>Declinación</dt><dd>{{ formatDec(body.dec) }}</dd></div>
+          <div><dt>Magnitud</dt><dd>{{ body.magnitude.toFixed(2) }}</dd></div>
+          <div><dt>Iluminación</dt><dd>{{ Math.round(body.illumination * 100) }}%</dd></div>
         </dl>
+        <p v-if="selectedId === body.id && nextRise" class="rise">Próxima salida: {{ formatTime(nextRise) }}</p>
       </article>
-      <p v-if="!filtered.length" class="status">No hay planetas para mostrar con este filtro.</p>
+      <p v-if="!filtered.length" class="status">No hay astros para mostrar con este filtro.</p>
     </div>
   </div>
 </template>
@@ -122,21 +173,26 @@ watch(() => [location.value.latitude, location.value.longitude], load);
 h1 { margin: 4px 0; font-size: clamp(2rem, 8vw, 3rem); }
 .subtitle, .status { margin: 0; color: rgba(245,247,255,0.78); }
 .error { color: #fca5a5; margin-top: 8px; }
+.highlight-status { margin-top: 8px; color: #86efac; }
 .card { background: rgba(10,18,40,0.72); border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 20px; backdrop-filter: blur(10px); animation: fade-up 0.5s ease both; }
 .controls { margin-bottom: 16px; }
 .map-card { margin-bottom: 16px; }
 .map-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
 .map-head h2 { margin: 4px 0 0; font-size: 1.2rem; }
 .map-count { font-size: 0.78rem; color: #86efac; background: rgba(134,239,172,0.12); padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
-.planet-title { display: flex; align-items: center; gap: 10px; }
-.planet-avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 14px rgba(125,211,252,0.35); flex: 0 0 auto; }
-.sun-avatar { display: grid; place-items: center; font-size: 1.4rem; background: radial-gradient(circle at 35% 35%, #ffe8a3, #f59e0b); color: #7c2d12; box-shadow: 0 0 18px rgba(251,191,36,0.55); }
 .controls-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .action-btn { min-height: 44px; padding: 10px 14px; border-radius: 12px; border: 0; background: #7dd3fc; color: #082f49; font-weight: 600; cursor: pointer; }
 .action-btn.secondary { background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.12); }
 .action-btn:disabled { opacity: 0.6; }
+.slider-label { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-height: 36px; font-size: 0.9rem; }
+.offset { color: #7dd3fc; font-size: 0.82rem; }
+.time-slider { width: 100%; min-height: 44px; accent-color: #7dd3fc; }
+.toggles { display: flex; gap: 16px; flex-wrap: wrap; }
 .toggle { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; color: rgba(245,247,255,0.9); }
 .toggle input { width: 20px; height: 20px; }
+.planet-title { display: flex; align-items: center; gap: 10px; }
+.planet-avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 14px rgba(125,211,252,0.35); flex: 0 0 auto; }
+.sun-avatar { display: grid; place-items: center; font-size: 1.4rem; background: radial-gradient(circle at 35% 35%, #ffe8a3, #f59e0b); color: #7c2d12; box-shadow: 0 0 18px rgba(251,191,36,0.55); }
 .planet-grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
 @media (min-width: 700px) { .planet-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1024px) { .planet-grid { grid-template-columns: repeat(3, 1fr); } }
@@ -151,6 +207,7 @@ h1 { margin: 4px 0; font-size: clamp(2rem, 8vw, 3rem); }
 .stats div { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.08); }
 dt { color: rgba(245,247,255,0.68); font-size: 0.88rem; }
 dd { margin: 0; font-weight: 600; font-size: 0.88rem; }
+.rise { margin: 12px 0 0; font-size: 0.84rem; color: #7dd3fc; }
 @keyframes fade-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .hero, .card { animation: none; } .planet-card { transition: none; } }
 </style>

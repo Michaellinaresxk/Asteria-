@@ -10,3 +10,60 @@ export interface VisiblePlanet {
 export interface VisiblePlanetsResponse {
   data: VisiblePlanet[];
 }
+
+/** Right ascension is stored in sidereal hours, declination in degrees. */
+export interface SkyCoordinates {
+  ra: number;
+  dec: number;
+  altitude: number;
+  azimuth: number;
+}
+
+export interface SkyBody extends SkyCoordinates {
+  id: string;
+  name: string;
+  type: 'sun' | 'moon' | 'planet';
+  magnitude: number;
+  /** IAU three-letter constellation symbol computed for the current date. */
+  constellation: string;
+  distanceAu: number;
+  illumination: number;
+}
+
+export interface SkyStar extends SkyCoordinates {
+  id: string;
+  magnitude: number;
+  label: string;
+}
+
+export interface SkyPoint {
+  x: number;
+  y: number;
+  visible: boolean;
+}
+
+export interface ProjectedConstellation {
+  id: string;
+  segments: SkyPoint[][];
+}
+
+export interface CatalogStar {
+  id: number;
+  ra: number;
+  dec: number;
+  mag: number;
+  label: string;
+}
+
+export interface CatalogConstellationLine {
+  id: string;
+  lines: number[][][];
+}
+
+export interface CatalogConstellationInfo {
+  id: string;
+  name: string;
+  latin: string;
+  ra: number;
+  dec: number;
+}

@@ -12,6 +12,7 @@ const primaryLinks = [
   { to: '/cielo', label: 'Cielo' },
   { to: '/eventos', label: 'Eventos' },
   { to: '/planetas', label: 'Planetas' },
+  { to: '/lanzamientos', label: 'Lanzamientos' },
   { to: '/iss', label: 'ISS' },
 ];
 

@@ -1,7 +1,16 @@
+import * as Astronomy from 'astronomy-engine';
+
+import constellationLinesJson from '@/assets/catalogs/constellationLines.json';
+import type { CatalogConstellationLine } from '@/shared/types/sky';
+
 import type { Constellation } from '../data/constellations';
 import { CONSTELLATIONS } from '../data/constellations';
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
+
+const lines = new Map(
+  (constellationLinesJson as CatalogConstellationLine[]).map((entry) => [entry.id, entry.lines]),
+);
 
 export function getSeason(date: Date, latitude: number): Season {
   const month = date.getMonth(); // 0-11
@@ -12,10 +21,17 @@ export function getSeason(date: Date, latitude: number): Season {
   return north ? 'autumn' : 'spring';
 }
 
-export function getVisibleConstellations(date: Date, latitude: number): Constellation[] {
-  const season = getSeason(date, latitude);
-  const hemisphere = latitude >= 0 ? 'north' : 'south';
-  return CONSTELLATIONS.filter((c) =>
-    c.seasons.includes(season) && (c.hemisphere === 'both' || c.hemisphere === hemisphere),
+/** Whether any of the constellation's stars is above the horizon at the given time. */
+function isAboveHorizon(constellation: Constellation, date: Date, observer: Astronomy.Observer): boolean {
+  const segments = lines.get(constellation.iau);
+  if (!segments) return false;
+
+  return segments.some((segment) =>
+    segment.some(([ra, dec]) => Astronomy.Horizon(date, observer, ra, dec, 'normal').altitude > 0),
   );
+}
+
+export function getVisibleConstellations(date: Date, latitude: number, longitude: number): Constellation[] {
+  const observer = new Astronomy.Observer(latitude, longitude, 0);
+  return CONSTELLATIONS.filter((constellation) => isAboveHorizon(constellation, date, observer));
 }

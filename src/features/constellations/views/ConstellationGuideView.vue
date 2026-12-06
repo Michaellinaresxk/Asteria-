@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
 
 import { useLocation } from '@/features/astronomy/composables/useLocation';
 import ConstellationMap from '../components/ConstellationMap.vue';
-import { CONSTELLATIONS } from '../data/constellations';
+import { CONSTELLATIONS, type Constellation } from '../data/constellations';
 import { getSeason, getVisibleConstellations, type Season } from '../utils/visibility';
 
+const router = useRouter();
 const { location } = useLocation();
 const showOnlyVisible = ref(true);
 
@@ -17,9 +19,15 @@ const seasonLabels: Record<Season, string> = {
 };
 
 const currentSeason = computed(() => getSeason(new Date(), location.value.latitude));
-const visible = computed(() => getVisibleConstellations(new Date(), location.value.latitude));
+const visible = computed(() =>
+  getVisibleConstellations(new Date(), location.value.latitude, location.value.longitude),
+);
 const visibleIds = computed(() => new Set(visible.value.map((c) => c.id)));
 const displayed = computed(() => showOnlyVisible.value ? visible.value : CONSTELLATIONS);
+
+function showInSky(constellation: Constellation) {
+  void router.push({ path: '/cielo', query: { constel: constellation.iau } });
+}
 </script>
 
 <template>
@@ -54,6 +62,7 @@ const displayed = computed(() => showOnlyVisible.value ? visible.value : CONSTEL
           <div><dt>Temporada</dt><dd>{{ c.seasons.map((s) => seasonLabels[s]).join(', ') }}</dd></div>
         </dl>
         <p class="tip"><strong>Tip:</strong> {{ c.tip }}</p>
+        <button class="sky-btn" type="button" @click="showInSky(c)">Ver en el cielo →</button>
       </article>
     </div>
   </div>
@@ -83,6 +92,8 @@ h1 { margin: 4px 0; font-size: clamp(2rem, 8vw, 3rem); }
 dt { color: rgba(245,247,255,0.68); font-size: 0.88rem; }
 dd { margin: 0; text-align: right; font-size: 0.88rem; }
 .tip { margin: 14px 0 0; color: rgba(245,247,255,0.88); line-height: 1.5; font-size: 0.92rem; }
+.sky-btn { margin-top: 14px; min-height: 44px; width: 100%; border-radius: 12px; border: 1px solid rgba(125,211,252,0.3); background: rgba(125,211,252,0.12); color: #7dd3fc; font-weight: 600; cursor: pointer; }
+.sky-btn:hover { background: rgba(125,211,252,0.2); }
 @keyframes fade-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .hero, .card { animation: none; } }
 @media (max-width: 560px) { .controls { flex-direction: column; align-items: stretch; } .toggle-btn { width: 100%; } }

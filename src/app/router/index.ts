@@ -51,6 +51,11 @@ const router = createRouter({
       component: () => import('@/features/favorites/views/FavoritesView.vue'),
     },
     {
+      path: '/lanzamientos',
+      name: 'launches',
+      component: () => import('@/features/launches/views/UpcomingLaunchesView.vue'),
+    },
+    {
       path: '/iss',
       name: 'iss',
       component: () => import('@/features/iss/views/IssTrackerView.vue'),
