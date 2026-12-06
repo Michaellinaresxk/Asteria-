@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getSeason, getVisibleConstellations } from './visibility';
+import { getConstellationPosition, getSeason, getVisibleConstellations } from './visibility';
 
 describe('constellation visibility', () => {
   it('returns winter for north in January', () => {
@@ -14,5 +14,15 @@ describe('constellation visibility', () => {
 
     const south = getVisibleConstellations(new Date('2026-04-15T21:00:00Z'), -30, -70);
     expect(south.some((c) => c.id === 'crux')).toBe(true);
+  });
+
+  it('reports the current compass direction and altitude of a constellation', () => {
+    const position = getConstellationPosition('Ori', new Date('2026-01-15T21:00:00Z'), 40, -3.7);
+
+    expect(position).not.toBeNull();
+    expect(position!.altitude).toBeGreaterThan(0);
+    expect(position!.azimuth).toBeGreaterThanOrEqual(0);
+    expect(position!.azimuth).toBeLessThan(360);
+    expect(position!.direction).toBeTruthy();
   });
 });

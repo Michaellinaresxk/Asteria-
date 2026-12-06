@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { useLocation } from '@/features/astronomy/composables/useLocation';
 import ConstellationMap from '../components/ConstellationMap.vue';
 import ConstellationPhoto from '../components/ConstellationPhoto.vue';
 import { CONSTELLATIONS, type Constellation } from '../data/constellations';
-import { getSeason, getVisibleConstellations, type Season } from '../utils/visibility';
+import { getConstellationPosition, getSeason, getVisibleConstellations, type Season } from '../utils/visibility';
 
 const router = useRouter();
 const { location } = useLocation();
 const showOnlyVisible = ref(true);
+const now = ref(new Date());
+let clockTimer: number | undefined;
 
 const seasonLabels: Record<Season, string> = {
   spring: 'Primavera',
@@ -19,12 +21,31 @@ const seasonLabels: Record<Season, string> = {
   winter: 'Invierno',
 };
 
-const currentSeason = computed(() => getSeason(new Date(), location.value.latitude));
+const currentSeason = computed(() => getSeason(now.value, location.value.latitude));
 const visible = computed(() =>
-  getVisibleConstellations(new Date(), location.value.latitude, location.value.longitude),
+  getVisibleConstellations(now.value, location.value.latitude, location.value.longitude),
 );
 const visibleIds = computed(() => new Set(visible.value.map((c) => c.id)));
 const displayed = computed(() => showOnlyVisible.value ? visible.value : CONSTELLATIONS);
+const positions = computed(() => new Map(
+  CONSTELLATIONS.map((constellation) => [
+    constellation.id,
+    getConstellationPosition(
+      constellation.iau,
+      now.value,
+      location.value.latitude,
+      location.value.longitude,
+    ),
+  ]),
+));
+
+onMounted(() => {
+  clockTimer = window.setInterval(() => { now.value = new Date(); }, 60_000);
+});
+
+onUnmounted(() => {
+  if (clockTimer !== undefined) window.clearInterval(clockTimer);
+});
 
 function showInSky(constellation: Constellation) {
   void router.push({ path: '/cielo', query: { constel: constellation.iau } });
@@ -36,16 +57,20 @@ function showInSky(constellation: Constellation) {
     <header class="hero">
       <p class="eyebrow">Guía del cielo</p>
       <h1>Constelaciones</h1>
-      <p class="subtitle">Constelaciones recomendadas para {{ location.label }} · {{ seasonLabels[currentSeason] }}</p>
+      <p class="subtitle">
+        Mapas basados en estrellas reales y orientación calculada para {{ location.label }} · {{ seasonLabels[currentSeason] }}.
+        Las líneas son una guía: no aparecen dibujadas en el cielo.
+      </p>
     </header>
 
     <div class="controls card">
       <div>
         <p class="eyebrow">Filtro</p>
-        <h2>{{ showOnlyVisible ? 'Visibles ahora' : 'Todas las constelaciones' }}</h2>
+        <h2>{{ showOnlyVisible ? 'Sobre el horizonte ahora' : 'Todas las constelaciones' }}</h2>
+        <p class="orientation-hint">0° es el horizonte y 90° queda sobre tu cabeza. Las estrellas solo se distinguen bien con cielo oscuro.</p>
       </div>
       <button class="toggle-btn" type="button" @click="showOnlyVisible = !showOnlyVisible">
-        {{ showOnlyVisible ? 'Ver todas' : 'Solo visibles' }}
+        {{ showOnlyVisible ? 'Ver todas' : 'Solo sobre el horizonte' }}
       </button>
     </div>
 
@@ -55,7 +80,7 @@ function showInSky(constellation: Constellation) {
         <ConstellationMap :constellation="c" :active="visibleIds.has(c.id)" class="map" />
         <div class="card-top">
           <span class="latin">{{ c.latin }}</span>
-          <span v-if="visibleIds.has(c.id)" class="badge">Visible ahora</span>
+          <span v-if="visibleIds.has(c.id)" class="badge">Sobre el horizonte</span>
         </div>
         <h2>{{ c.name }}</h2>
         <p class="description">{{ c.description }}</p>
@@ -64,6 +89,17 @@ function showInSky(constellation: Constellation) {
           <div><dt>Temporada</dt><dd>{{ c.seasons.map((s) => seasonLabels[s]).join(', ') }}</dd></div>
         </dl>
         <p class="tip"><strong>Tip:</strong> {{ c.tip }}</p>
+        <p v-if="positions.get(c.id)" class="position-tip">
+          <strong>Para ubicarla ahora:</strong>
+          <template v-if="positions.get(c.id)!.altitude >= 0">
+            mira hacia {{ positions.get(c.id)!.direction }}, aproximadamente
+            {{ Math.round(positions.get(c.id)!.altitude) }}° sobre el horizonte.
+          </template>
+          <template v-else>
+            su centro está hacia {{ positions.get(c.id)!.direction }}, unos
+            {{ Math.round(Math.abs(positions.get(c.id)!.altitude)) }}° bajo el horizonte.
+          </template>
+        </p>
         <button class="sky-btn" type="button" @click="showInSky(c)">Ver en el cielo →</button>
       </article>
     </div>
@@ -79,6 +115,7 @@ h1 { margin: 4px 0; font-size: clamp(2rem, 8vw, 3rem); }
 .card { background: rgba(10,18,40,0.72); border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 20px; backdrop-filter: blur(10px); animation: fade-up 0.5s ease both; }
 .controls { display: flex; justify-content: space-between; gap: 16px; align-items: center; margin-bottom: 16px; }
 .controls h2 { margin: 6px 0 0; font-size: 1.2rem; }
+.orientation-hint { max-width: 620px; margin: 6px 0 0; color: rgba(245,247,255,0.65); font-size: 0.8rem; line-height: 1.4; }
 .toggle-btn { min-height: 44px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(125,211,252,0.3); background: rgba(125,211,252,0.12); color: #7dd3fc; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
 .map { margin-bottom: 14px; }
@@ -94,6 +131,7 @@ h1 { margin: 4px 0; font-size: clamp(2rem, 8vw, 3rem); }
 dt { color: rgba(245,247,255,0.68); font-size: 0.88rem; }
 dd { margin: 0; text-align: right; font-size: 0.88rem; }
 .tip { margin: 14px 0 0; color: rgba(245,247,255,0.88); line-height: 1.5; font-size: 0.92rem; }
+.position-tip { margin: 12px 0 0; color: #bae6fd; font-size: 0.88rem; line-height: 1.5; }
 .sky-btn { margin-top: 14px; min-height: 44px; width: 100%; border-radius: 12px; border: 1px solid rgba(125,211,252,0.3); background: rgba(125,211,252,0.12); color: #7dd3fc; font-weight: 600; cursor: pointer; }
 .sky-btn:hover { background: rgba(125,211,252,0.2); }
 @keyframes fade-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }

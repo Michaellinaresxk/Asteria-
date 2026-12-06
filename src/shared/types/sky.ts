@@ -49,6 +49,7 @@ export interface ProjectedConstellation {
 
 export interface CatalogStar {
   id: number;
+  /** J2000 right ascension in degrees. */
   ra: number;
   dec: number;
   mag: number;
@@ -57,6 +58,7 @@ export interface CatalogStar {
 
 export interface CatalogConstellationLine {
   id: string;
+  /** Connected vertices with J2000 right ascension and declination in degrees. */
   lines: number[][][];
 }
 
