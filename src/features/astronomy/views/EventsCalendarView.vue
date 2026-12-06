@@ -210,6 +210,7 @@ function formatSelected(date: Date) {
     <section class="card detail-card">
       <p class="eyebrow">Día seleccionado</p>
       <h2 class="selected-date">{{ formatSelected(selectedDate) }}</h2>
+      <p class="reminder-help">Los avisos requieren permiso de notificaciones y solo se muestran mientras Asteria está abierta en este navegador.</p>
       <div v-if="selectedDayEvents.length" class="event-list">
         <article v-for="event in selectedDayEvents" :key="event.id" class="event-item">
           <span class="event-type">{{ EVENT_TYPE_LABELS[event.type] }}</span>
@@ -303,6 +304,7 @@ h1 { margin: 4px 0; font-size: clamp(1.7rem, 7vw, 3rem); }
 .orbit-close { margin-top: 10px; min-height: 36px; padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.05); color: #fff; cursor: pointer; }
 .remind-btn { margin-top: 10px; min-height: 40px; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(125,211,252,0.3); background: rgba(125,211,252,0.12); color: #7dd3fc; font-weight: 600; cursor: pointer; }
 .remind-btn:disabled { opacity: 0.55; cursor: default; }
+.reminder-help { margin: -4px 0 16px; color: rgba(245,247,255,0.66); font-size: 0.82rem; line-height: 1.45; }
 @keyframes fade-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .hero, .card { animation: none; } }
 </style>

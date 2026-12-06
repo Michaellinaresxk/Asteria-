@@ -4,6 +4,9 @@ import { RouterView } from 'vue-router';
 import AppNav from './components/AppNav.vue';
 import AppFooter from './components/AppFooter.vue';
 import StarfieldBackground from '@/shared/components/StarfieldBackground.vue';
+import { useReminders } from '@/features/reminders/composables/useReminders';
+
+useReminders();
 </script>
 
 <template>

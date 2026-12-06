@@ -4,47 +4,56 @@ import { RouterLink, useRoute } from 'vue-router';
 
 const route = useRoute();
 const open = ref(false);
-const moreOpen = ref(false);
-const moreWrap = ref<HTMLElement | null>(null);
+const openDropdown = ref<'observe' | 'explore' | null>(null);
+const observeWrap = ref<HTMLElement | null>(null);
+const exploreWrap = ref<HTMLElement | null>(null);
 
 const primaryLinks = [
   { to: '/', label: 'Hoy' },
   { to: '/cielo', label: 'Cielo' },
   { to: '/eventos', label: 'Eventos' },
+];
+
+const observeLinks = [
   { to: '/planetas', label: 'Planetas' },
   { to: '/lanzamientos', label: 'Lanzamientos' },
   { to: '/iss', label: 'ISS' },
 ];
 
-const moreLinks = [
-  { to: '/fotos', label: 'Fotos' },
-  { to: '/planeta-vivo', label: 'Tierra' },
-  { to: '/constelaciones', label: 'Guía' },
+const exploreLinks = [
+  { to: '/fotos', label: 'Galería de fotos' },
+  { to: '/planeta-vivo', label: 'Eventos de la Tierra' },
+  { to: '/constelaciones', label: 'Constelaciones' },
   { to: '/aprende', label: 'Aprende' },
   { to: '/favoritos', label: 'Favoritos' },
-  { to: '/about', label: 'About' },
+  { to: '/about', label: 'Acerca de' },
 ];
 
 watch(() => route.fullPath, () => {
   open.value = false;
-  moreOpen.value = false;
+  openDropdown.value = null;
 });
 
 function toggleMenu() {
   open.value = !open.value;
-  moreOpen.value = false;
+  openDropdown.value = null;
+}
+
+function toggleDropdown(name: 'observe' | 'explore') {
+  openDropdown.value = openDropdown.value === name ? null : name;
 }
 
 function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape') {
     open.value = false;
-    moreOpen.value = false;
+    openDropdown.value = null;
   }
 }
 
 function onDocumentClick(e: MouseEvent) {
-  if (moreWrap.value && !moreWrap.value.contains(e.target as Node)) {
-    moreOpen.value = false;
+  const target = e.target as Node;
+  if (!observeWrap.value?.contains(target) && !exploreWrap.value?.contains(target)) {
+    openDropdown.value = null;
   }
 }
 
@@ -77,19 +86,39 @@ onUnmounted(() => document.removeEventListener('click', onDocumentClick));
         <RouterLink v-for="link in primaryLinks" :key="link.to" :to="link.to" class="nav-link">
           {{ link.label }}
         </RouterLink>
-        <div ref="moreWrap" class="more-wrap">
+        <div ref="observeWrap" class="more-wrap">
           <button
             class="nav-link more-btn"
             type="button"
-            :aria-expanded="moreOpen ? 'true' : 'false'"
-            @click="moreOpen = !moreOpen"
+            :aria-expanded="openDropdown === 'observe' ? 'true' : 'false'"
+            aria-controls="observe-dropdown"
+            @click="toggleDropdown('observe')"
           >
-            Más
-            <svg class="chevron" :class="{ rotated: moreOpen }" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Observar
+            <svg class="chevron" :class="{ rotated: openDropdown === 'observe' }" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <Transition name="drop">
-            <div v-if="moreOpen" class="dropdown">
-              <RouterLink v-for="link in moreLinks" :key="link.to" :to="link.to" class="dropdown-link">
+            <div v-if="openDropdown === 'observe'" id="observe-dropdown" class="dropdown">
+              <RouterLink v-for="link in observeLinks" :key="link.to" :to="link.to" class="dropdown-link">
+                {{ link.label }}
+              </RouterLink>
+            </div>
+          </Transition>
+        </div>
+        <div ref="exploreWrap" class="more-wrap">
+          <button
+            class="nav-link more-btn"
+            type="button"
+            :aria-expanded="openDropdown === 'explore' ? 'true' : 'false'"
+            aria-controls="explore-dropdown"
+            @click="toggleDropdown('explore')"
+          >
+            Explorar
+            <svg class="chevron" :class="{ rotated: openDropdown === 'explore' }" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <Transition name="drop">
+            <div v-if="openDropdown === 'explore'" id="explore-dropdown" class="dropdown">
+              <RouterLink v-for="link in exploreLinks" :key="link.to" :to="link.to" class="dropdown-link">
                 {{ link.label }}
               </RouterLink>
             </div>
@@ -101,12 +130,16 @@ onUnmounted(() => document.removeEventListener('click', onDocumentClick));
     <Transition name="menu">
       <div v-if="open" id="mobile-menu" class="mobile-menu">
         <div class="mobile-group">
-          <p class="group-label">Explorar</p>
+          <p class="group-label">Hoy y eventos</p>
           <RouterLink v-for="link in primaryLinks" :key="link.to" :to="link.to" class="mobile-link">{{ link.label }}</RouterLink>
         </div>
         <div class="mobile-group">
-          <p class="group-label">Más secciones</p>
-          <RouterLink v-for="link in moreLinks" :key="link.to" :to="link.to" class="mobile-link">{{ link.label }}</RouterLink>
+          <p class="group-label">Observar</p>
+          <RouterLink v-for="link in observeLinks" :key="link.to" :to="link.to" class="mobile-link">{{ link.label }}</RouterLink>
+        </div>
+        <div class="mobile-group">
+          <p class="group-label">Explorar y aprender</p>
+          <RouterLink v-for="link in exploreLinks" :key="link.to" :to="link.to" class="mobile-link">{{ link.label }}</RouterLink>
         </div>
       </div>
     </Transition>

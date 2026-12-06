@@ -27,13 +27,15 @@ function checkDue() {
   const due = getDueReminders(reminders.value, Date.now());
   if (!due.length) return;
   const canNotify = getNotificationStatus() === 'granted';
+  if (!canNotify) return;
+
   let changed = false;
   for (const reminder of due) {
-    if (canNotify) {
-      sendLocalNotification('Recordatorio astronómico', `${reminder.title} es hoy/está próximo.`);
+    const sent = sendLocalNotification('Recordatorio astronómico', `${reminder.title} es hoy/está próximo.`);
+    if (sent) {
+      reminder.notified = true;
+      changed = true;
     }
-    reminder.notified = true;
-    changed = true;
   }
   if (changed) persist();
 }

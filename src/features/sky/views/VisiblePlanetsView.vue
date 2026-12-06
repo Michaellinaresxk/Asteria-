@@ -152,13 +152,20 @@ onMounted(() => {
         </div>
         <p class="constellation">Constelación: {{ constellationNames.get(body.constellation) ?? body.constellation }}</p>
         <dl class="stats">
-          <div><dt>Altitud</dt><dd>{{ body.altitude.toFixed(1) }}°</dd></div>
+          <div><dt>Altura sobre el horizonte</dt><dd>{{ body.altitude.toFixed(1) }}°</dd></div>
           <div><dt>Dirección</dt><dd>{{ formatDirection(body.azimuth) }} ({{ body.azimuth.toFixed(0) }}°)</dd></div>
-          <div><dt>Ascensión recta</dt><dd>{{ formatRa(body.ra) }}</dd></div>
-          <div><dt>Declinación</dt><dd>{{ formatDec(body.dec) }}</dd></div>
-          <div><dt>Magnitud</dt><dd>{{ body.magnitude.toFixed(2) }}</dd></div>
-          <div><dt>Iluminación</dt><dd>{{ Math.round(body.illumination * 100) }}%</dd></div>
         </dl>
+        <details class="technical-details">
+          <summary>Datos técnicos</summary>
+          <p>Para quienes quieren conocer las coordenadas y medidas astronómicas.</p>
+          <dl class="stats">
+            <div><dt>Constelación</dt><dd>{{ constellationNames.get(body.constellation) ?? body.constellation }}</dd></div>
+            <div><dt>Ascensión recta</dt><dd>{{ formatRa(body.ra) }}</dd></div>
+            <div><dt>Declinación</dt><dd>{{ formatDec(body.dec) }}</dd></div>
+            <div><dt>Magnitud</dt><dd>{{ body.magnitude.toFixed(2) }}</dd></div>
+            <div><dt>Iluminación</dt><dd>{{ Math.round(body.illumination * 100) }}%</dd></div>
+          </dl>
+        </details>
         <p v-if="selectedId === body.id && nextRise" class="rise">Próxima salida: {{ formatTime(nextRise) }}</p>
       </article>
       <p v-if="!filtered.length" class="status">No hay astros para mostrar con este filtro.</p>
@@ -205,6 +212,9 @@ h1 { margin: 4px 0; font-size: clamp(2rem, 8vw, 3rem); }
 .constellation { margin: 8px 0 14px; color: rgba(245,247,255,0.76); }
 .stats { margin: 0; display: grid; gap: 8px; }
 .stats div { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.technical-details { margin-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 10px; }
+.technical-details summary { min-height: 44px; display: flex; align-items: center; color: #7dd3fc; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+.technical-details > p { margin: 0 0 10px; color: rgba(245,247,255,0.62); font-size: 0.78rem; }
 dt { color: rgba(245,247,255,0.68); font-size: 0.88rem; }
 dd { margin: 0; font-weight: 600; font-size: 0.88rem; }
 .rise { margin: 12px 0 0; font-size: 0.84rem; color: #7dd3fc; }
