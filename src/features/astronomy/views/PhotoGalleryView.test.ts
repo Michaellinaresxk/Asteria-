@@ -21,7 +21,7 @@ describe('PhotoGalleryView', () => {
     vi.mocked(getNasaVideoUrl).mockReset();
   });
 
-  it('renders APOD photos, opens the lightbox and switches to Commons', async () => {
+  it('renders Commons photos by default, opens the lightbox and switches to APOD', async () => {
     vi.mocked(getApodArchive).mockResolvedValue([{
       date: '2026-11-23',
       title: 'Nebulosa de prueba',
@@ -42,20 +42,20 @@ describe('PhotoGalleryView', () => {
     const wrapper = mount(PhotoGalleryView);
     await flushPromises();
 
-    expect(wrapper.text()).toContain('Nebulosa de prueba');
-    expect(wrapper.find('img').attributes('src')).toBe('https://example.com/thumb.jpg');
+    expect(wrapper.text()).toContain('Galaxia de prueba');
+    expect(wrapper.find('img').attributes('src')).toBe('https://example.com/commons-thumb.jpg');
 
     await wrapper.find('.photo-button').trigger('click');
     expect(wrapper.find('[role="dialog"]').exists()).toBe(true);
     await wrapper.find('.close-btn').trigger('click');
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
 
-    const commonsTab = wrapper.findAll('.tab').find((tab) => tab.text().includes('Commons'));
-    await commonsTab!.trigger('click');
+    const apodTab = wrapper.findAll('.tab').find((tab) => tab.text().includes('APOD'));
+    await apodTab!.trigger('click');
     await flushPromises();
 
-    expect(wrapper.text()).toContain('Galaxia de prueba');
-    expect(searchCommonsImages).toHaveBeenCalledTimes(1);
+    expect(wrapper.text()).toContain('Nebulosa de prueba');
+    expect(getApodArchive).toHaveBeenCalledTimes(1);
   });
 
   it('shows Earth images from EPIC', async () => {

@@ -69,16 +69,17 @@ function submitManual() {
 
 <style scoped lang="scss">
 .card {
-  background: rgba(10, 18, 40, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 20px;
-  padding: 20px;
-  backdrop-filter: blur(10px);
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.55), rgba(15, 23, 42, 0.72));
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 24px;
+  padding: 22px;
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
   color: #f5f7ff;
   text-align: left;
   animation: fade-up 0.5s ease 0.05s both;
 }
-.eyebrow { margin: 0; color: #86efac; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.eyebrow { margin: 0; color: #86efac; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
 h2 { margin: 6px 0 8px; font-size: clamp(1.2rem, 4vw, 1.6rem); }
 .current { margin: 0 0 14px; color: rgba(245,247,255,0.85); font-size: 0.92rem; }
 .btn { min-height: 44px; border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 600; cursor: pointer; }

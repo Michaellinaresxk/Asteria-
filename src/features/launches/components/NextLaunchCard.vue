@@ -51,7 +51,7 @@ const countdown = computed(() => (next.value ? formatCountdown(next.value.net, n
 </template>
 
 <style scoped lang="scss">
-.card { background: rgba(10, 18, 40, 0.72); border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 20px; backdrop-filter: blur(10px); color: #f5f7ff; animation: fade-up 0.5s ease both; }
+.card { background: linear-gradient(180deg, rgba(30, 41, 59, 0.55), rgba(15, 23, 42, 0.72)); border: 1px solid rgba(148, 163, 184, 0.14); border-radius: 24px; padding: 22px; backdrop-filter: blur(16px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.05); color: #f5f7ff; animation: fade-up 0.5s ease both; }
 .head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
 .eyebrow { margin: 0; color: #f97316; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; }
 h2 { margin: 6px 0 0; font-size: clamp(1.3rem, 4vw, 1.8rem); }

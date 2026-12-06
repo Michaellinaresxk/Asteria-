@@ -25,11 +25,12 @@ const moon = computed(() => getMoonPhase(new Date()));
 
 <style scoped lang="scss">
 .card {
-  background: rgba(10, 18, 40, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 20px;
-  padding: 20px;
-  backdrop-filter: blur(10px);
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.55), rgba(15, 23, 42, 0.72));
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 24px;
+  padding: 22px;
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
   color: #f5f7ff;
   text-align: left;
   animation: fade-up 0.5s ease 0.1s both;
@@ -38,8 +39,9 @@ const moon = computed(() => getMoonPhase(new Date()));
 .eyebrow {
   margin: 0;
   color: #c4b5fd;
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
@@ -59,6 +61,9 @@ const moon = computed(() => getMoonPhase(new Date()));
 h2 {
   margin: 0;
   font-size: clamp(1.2rem, 4vw, 1.6rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
 .illumination,

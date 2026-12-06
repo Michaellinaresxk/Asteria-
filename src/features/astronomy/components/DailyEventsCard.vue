@@ -46,11 +46,12 @@ const events = computed(() => {
 
 <style scoped lang="scss">
 .card {
-  background: rgba(10, 18, 40, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 20px;
-  padding: 20px;
-  backdrop-filter: blur(10px);
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.55), rgba(15, 23, 42, 0.72));
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 24px;
+  padding: 22px;
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
   color: #f5f7ff;
   text-align: left;
   animation: fade-up 0.5s ease 0.2s both;
@@ -64,7 +65,7 @@ const events = computed(() => {
   text-transform: uppercase;
 }
 
-h2 { margin: 6px 0 16px; font-size: clamp(1.3rem, 4vw, 1.8rem); }
+h2 { margin: 8px 0 18px; font-size: clamp(1.25rem, 3.5vw, 1.7rem); font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; }
 
 .events-list {
   list-style: none;

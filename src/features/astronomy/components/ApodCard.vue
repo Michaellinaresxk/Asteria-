@@ -12,8 +12,10 @@ const error = ref('');
 onMounted(async () => {
   try {
     apod.value = await getAstronomyPictureOfDay();
-  } catch {
-    error.value = 'No se pudo cargar la foto astronómica del día.';
+  } catch (caught) {
+    error.value = caught instanceof Error
+      ? caught.message
+      : 'No se pudo cargar la foto astronómica del día.';
   } finally {
     loading.value = false;
   }
@@ -32,7 +34,10 @@ onMounted(async () => {
       <SkeletonLoader height="14px" />
       <SkeletonLoader width="90%" height="14px" />
     </div>
-    <p v-else-if="error" class="status">{{ error }}</p>
+    <div v-else-if="error" class="status">
+      <p>{{ error }}</p>
+      <a class="gallery-link" href="https://apod.nasa.gov/apod/astropix.html" target="_blank" rel="noopener noreferrer">Ver APOD en NASA ↗</a>
+    </div>
 
     <template v-else-if="apod">
       <img
@@ -56,11 +61,12 @@ onMounted(async () => {
 
 <style scoped lang="scss">
 .card {
-  background: rgba(10, 18, 40, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 20px;
-  padding: 20px;
-  backdrop-filter: blur(10px);
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.55), rgba(15, 23, 42, 0.72));
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 24px;
+  padding: 22px;
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
   color: #f5f7ff;
   text-align: left;
   animation: fade-up 0.5s ease both;
@@ -69,22 +75,27 @@ onMounted(async () => {
 .eyebrow {
   margin: 0;
   color: #7dd3fc;
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 h2 {
-  margin: 6px 0 16px;
-  font-size: clamp(1.3rem, 4vw, 1.8rem);
+  margin: 8px 0 18px;
+  font-size: clamp(1.25rem, 3.5vw, 1.7rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
 .apod-image {
   width: 100%;
-  max-height: 320px;
+  max-height: 340px;
   object-fit: cover;
-  border-radius: 14px;
-  margin-bottom: 14px;
+  border-radius: 16px;
+  margin-bottom: 16px;
+  border: 1px solid rgba(148, 163, 184, 0.1);
 }
 
 .apod-title {
@@ -104,9 +115,10 @@ h2 {
 }
 
 .apod-credit,
-.status {
+.status, .status p {
   color: rgba(245, 247, 255, 0.72);
   font-size: 0.85rem;
+  margin: 0;
 }
 
 .video-link,

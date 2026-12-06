@@ -29,20 +29,18 @@ import StarfieldBackground from '@/shared/components/StarfieldBackground.vue';
   position: relative;
   isolation: isolate;
   background:
-    linear-gradient(180deg, rgba(5, 10, 25, 0.35), rgba(5, 10, 25, 0.65)),
-    url('https://backiee.com/static/wpdb/wallpapers/7680x4320/217772.jpg');
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(56, 189, 248, 0.12), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 10%, rgba(99, 102, 241, 0.1), transparent 60%),
+    linear-gradient(180deg, #050816 0%, #0b1020 40%, #080d1a 100%);
   color: #f5f7ff;
-  font-family: 'Avenir', Helvetica, Arial, sans-serif;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 .main-content {
   flex: 1;
-  padding: 24px 16px 40px;
+  padding: 28px 16px 48px;
   position: relative;
   z-index: 1;
 }

@@ -50,16 +50,17 @@ function formatDate(value: string): string {
 
 <style scoped lang="scss">
 .card {
-  background: rgba(10, 18, 40, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 20px;
-  padding: 20px;
-  backdrop-filter: blur(10px);
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.55), rgba(15, 23, 42, 0.72));
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 24px;
+  padding: 22px;
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
   color: #f5f7ff;
   animation: fade-up 0.5s ease both;
 }
-.eyebrow { margin: 0; color: #fbbf24; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; }
-h2 { margin: 6px 0 4px; font-size: clamp(1.3rem, 4vw, 1.8rem); }
+.eyebrow { margin: 0; color: #fbbf24; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+h2 { margin: 8px 0 4px; font-size: clamp(1.25rem, 3.5vw, 1.7rem); font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; }
 .hint, .status { margin: 0 0 12px; color: rgba(245, 247, 255, 0.72); font-size: 0.88rem; }
 .alert-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .alert-item { padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.08); }

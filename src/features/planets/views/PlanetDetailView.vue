@@ -48,7 +48,7 @@ async function loadImages(name: string) {
 }
 
 watch(body, (next) => {
-  if (next) void loadImages(next.name);
+  if (next) void loadImages(next.id);
 }, { immediate: true });
 </script>
 
@@ -94,6 +94,7 @@ watch(body, (next) => {
               <img :src="img" :alt="`${body.name} ${idx + 1}`" loading="lazy">
             </button>
           </div>
+          <p v-else class="status">No se encontraron imágenes para este cuerpo.</p>
 
           <dl class="facts">
             <div><dt>Gravedad</dt><dd>{{ body.gravity }} m/s²</dd></div>

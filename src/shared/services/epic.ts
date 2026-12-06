@@ -46,12 +46,18 @@ export async function getEpicImages(limit = 8): Promise<EpicImage[]> {
   const today = toIsoDate(new Date());
   if (cachedDay === today && cachedImages.length) return cachedImages.slice(0, limit);
 
-  const { data } = await axios.get<RawEpicImage[]>('https://api.nasa.gov/EPIC/api/natural', {
-    params: { api_key: NASA_API_KEY },
-    timeout: 10000,
-  });
+  try {
+    const { data } = await axios.get<RawEpicImage[]>('https://api.nasa.gov/EPIC/api/natural', {
+      params: { api_key: NASA_API_KEY },
+      timeout: 15000,
+    });
 
-  cachedImages = normalizeEpicImages(Array.isArray(data) ? data : []);
-  cachedDay = cachedImages.length ? today : '';
-  return cachedImages.slice(0, limit);
+    cachedImages = normalizeEpicImages(Array.isArray(data) ? data : []);
+    cachedDay = cachedImages.length ? today : '';
+    return cachedImages.slice(0, limit);
+  } catch (error) {
+    const status = (error as { response?: { status?: number } }).response?.status;
+    if (status === 429) throw new Error('Límite de peticiones de la NASA. Configura VITE_NASA_API_KEY o espera unos minutos.');
+    throw error;
+  }
 }

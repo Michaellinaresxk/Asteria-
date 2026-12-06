@@ -150,8 +150,10 @@ const utcTime = computed(() => now.value.toLocaleTimeString('es-ES', {
 
 h2 {
   margin: 4px 0;
-  font-size: clamp(1.8rem, 6vw, 2.6rem);
-  line-height: 1.1;
+  font-size: clamp(2rem, 6vw, 3rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-weight: 700;
 }
 
 .date {
@@ -189,7 +191,7 @@ h2 {
   position: relative;
   z-index: 2;
   display: grid;
-  gap: 16px;
+  gap: 20px;
   grid-template-columns: 1fr;
 }
 

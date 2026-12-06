@@ -52,17 +52,18 @@ function formatDate(date: string): string {
 
 <style scoped lang="scss">
 .card {
-  background: rgba(10, 18, 40, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 20px;
-  padding: 20px;
-  backdrop-filter: blur(10px);
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.55), rgba(15, 23, 42, 0.72));
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 24px;
+  padding: 22px;
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
   color: #f5f7ff;
   animation: fade-up 0.5s ease both;
 }
-.eyebrow { margin: 0; color: #7dd3fc; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; }
-h2 { margin: 6px 0 16px; font-size: clamp(1.3rem, 4vw, 1.8rem); }
-.earth-image { display: block; width: 100%; max-height: 260px; object-fit: cover; border-radius: 14px; margin-bottom: 12px; }
+.eyebrow { margin: 0; color: #7dd3fc; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+h2 { margin: 8px 0 18px; font-size: clamp(1.25rem, 3.5vw, 1.7rem); font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; }
+.earth-image { display: block; width: 100%; aspect-ratio: 1 / 1; max-height: 320px; object-fit: cover; border-radius: 16px; margin-bottom: 14px; border: 1px solid rgba(148,163,184,0.1); background: #020617; }
 .earth-date { margin: 0; font-weight: 600; text-transform: capitalize; }
 .earth-coords, .status { margin: 6px 0 0; color: rgba(245, 247, 255, 0.72); font-size: 0.88rem; }
 .gallery-link { display: inline-block; margin-top: 12px; min-height: 44px; line-height: 44px; color: #7dd3fc; font-weight: 600; }

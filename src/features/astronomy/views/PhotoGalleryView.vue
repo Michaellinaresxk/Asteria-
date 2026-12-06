@@ -45,7 +45,7 @@ const topics = [
   { label: 'La Luna', query: 'Moon telescope phase' },
 ];
 
-const source = ref<Source>('apod');
+const source = ref<Source>('commons');
 const activeTopic = ref(topics[0]!.query);
 const activeVideoTopic = ref(videoTopics[0]!.query);
 const apodItems = ref<GalleryItem[]>([]);
@@ -114,8 +114,10 @@ async function load(): Promise<void> {
         credit: image.pageUrl,
       }));
     }
-  } catch {
-    error.value = 'No se pudieron cargar las fotografías. Revisa tu conexión e inténtalo de nuevo.';
+  } catch (caught) {
+    error.value = caught instanceof Error
+      ? caught.message
+      : 'No se pudieron cargar las fotografías. Revisa tu conexión e inténtalo de nuevo.';
   } finally {
     loading.value = false;
   }
