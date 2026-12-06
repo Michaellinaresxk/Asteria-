@@ -6,6 +6,7 @@ import DailyEventsCard from '../components/DailyEventsCard.vue';
 import EarthTodayCard from '../components/EarthTodayCard.vue';
 import LocationCard from '../components/LocationCard.vue';
 import MoonPhaseCard from '../components/MoonPhaseCard.vue';
+import ObservationGuideCard from '../components/ObservationGuideCard.vue';
 import ShareCard from '../components/ShareCard.vue';
 import SkyConditionsCard from '../components/SkyConditionsCard.vue';
 import SpaceWeatherCard from '../components/SpaceWeatherCard.vue';
@@ -13,11 +14,16 @@ import SunTimesCard from '../components/SunTimesCard.vue';
 import NextLaunchCard from '@/features/launches/components/NextLaunchCard.vue';
 import { useLocation } from '../composables/useLocation';
 import { useSkyConditions } from '../composables/useSkyConditions';
+import { useSkyCoordinates } from '@/features/sky/composables/useSkyCoordinates';
+import { getVisibleObservationTargets } from '../utils/observationTargets';
 
 // TresJS is heavy: load the 3D hero only when the dashboard is shown.
 const SpaceJourneyHero = defineAsyncComponent(() => import('../components/SpaceJourneyHero.vue'));
 
 const { location, locating, locationError, saveLocation, requestGeolocation } = useLocation();
+const { bodies } = useSkyCoordinates(location);
+const observationTargets = computed(() => getVisibleObservationTargets(bodies.value));
+const darkSky = computed(() => (bodies.value.find((body) => body.type === 'sun')?.altitude ?? 90) <= -6);
 const {
   currentKp,
   maxKp,
@@ -88,6 +94,12 @@ const utcTime = computed(() => now.value.toLocaleTimeString('es-ES', {
     </header>
 
     <div class="dashboard-grid">
+      <ObservationGuideCard
+        v-reveal
+        :targets="observationTargets"
+        :cloud-percent="cloudPercent"
+        :dark-sky="darkSky"
+      />
       <NextLaunchCard v-reveal class="grid-feature" />
       <SkyConditionsCard
         v-reveal

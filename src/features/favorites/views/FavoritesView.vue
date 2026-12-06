@@ -11,6 +11,19 @@ import { getNotificationStatus, requestNotificationPermission, sendLocalNotifica
 const { state, toggleBody, toggleEvent } = useFavorites();
 const { reminders, removeReminder } = useReminders();
 const notificationStatus = ref(getNotificationStatus());
+const testNotificationMessage = ref('');
+const notificationStatusText = computed(() => ({
+  unsupported: 'No disponibles en este navegador',
+  default: 'Pendiente de permiso',
+  granted: 'Activadas',
+  denied: 'Bloqueadas en el navegador',
+})[notificationStatus.value]);
+const notificationButtonLabel = computed(() => ({
+  unsupported: 'Notificaciones no disponibles',
+  default: 'Activar notificaciones',
+  granted: 'Notificaciones activadas',
+  denied: 'Permiso bloqueado en el navegador',
+})[notificationStatus.value]);
 
 const favoriteBodies = computed(() => CELESTIAL_BODIES.filter((b) => state.value.bodies.includes(b.id)));
 const favoriteEvents = computed(() => ASTRONOMY_EVENTS.filter((e) => state.value.events.includes(e.id)));
@@ -23,8 +36,14 @@ async function enableNotifications() {
 }
 
 function testReminder() {
+  testNotificationMessage.value = '';
   const sent = sendLocalNotification('Recordatorio astronómico', 'Revisa los eventos de hoy en tu dashboard.');
-  if (!sent) notificationStatus.value = getNotificationStatus();
+  if (sent) {
+    testNotificationMessage.value = 'Se envió una notificación de prueba.';
+  } else {
+    notificationStatus.value = getNotificationStatus();
+    testNotificationMessage.value = 'No se pudo enviar. Revisa el permiso de notificaciones del navegador.';
+  }
 }
 </script>
 
@@ -39,11 +58,30 @@ function testReminder() {
     <section class="card">
       <p class="eyebrow">Notificaciones</p>
       <h2>Recordatorios</h2>
-      <p class="status">Estado: <strong>{{ notificationStatus }}</strong></p>
+      <p class="status">Estado: <strong>{{ notificationStatusText }}</strong></p>
+      <p class="notification-help">
+        Los recordatorios solo pueden avisarte mientras Asteria está abierta en este navegador; no son notificaciones push y no funcionan con la pestaña cerrada.
+        Si bloqueaste el permiso, puedes cambiarlo en la configuración del sitio.
+      </p>
       <div class="actions">
-        <button class="primary-btn" type="button" @click="enableNotifications">Activar notificaciones</button>
-        <button class="secondary-btn" type="button" @click="testReminder">Probar recordatorio</button>
+        <button
+          class="primary-btn"
+          type="button"
+          :disabled="notificationStatus !== 'default'"
+          @click="enableNotifications"
+        >
+          {{ notificationButtonLabel }}
+        </button>
+        <button
+          class="secondary-btn"
+          type="button"
+          :disabled="notificationStatus !== 'granted'"
+          @click="testReminder"
+        >
+          Enviar notificación de prueba
+        </button>
       </div>
+      <p v-if="testNotificationMessage" class="notification-result" role="status">{{ testNotificationMessage }}</p>
 
       <div class="reminders">
         <h3>Recordatorios programados</h3>
@@ -96,12 +134,15 @@ function testReminder() {
 .eyebrow { margin: 0; color: #7dd3fc; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; }
 h1 { margin: 4px 0; font-size: clamp(2rem, 8vw, 3rem); }
 .subtitle, .status, .empty { color: rgba(245,247,255,0.8); }
+.notification-help { margin: 8px 0 16px; color: rgba(245,247,255,0.7); font-size: 0.85rem; line-height: 1.5; }
+.notification-result { margin: 10px 0 0; color: #7dd3fc; font-size: 0.84rem; }
 .card { background: rgba(10,18,40,0.72); border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 20px; backdrop-filter: blur(10px); margin-bottom: 16px; animation: fade-up 0.5s ease both; }
 h2 { margin: 6px 0 14px; font-size: 1.3rem; }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .primary-btn, .secondary-btn, .remove-btn { min-height: 44px; border-radius: 12px; padding: 10px 14px; font-weight: 600; cursor: pointer; border: 0; }
 .primary-btn { background: #7dd3fc; color: #082f49; }
 .secondary-btn { background: rgba(255,255,255,0.08); color: #fff; }
+.primary-btn:disabled, .secondary-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .remove-btn { background: rgba(248,113,113,0.14); color: #fca5a5; }
 .list { display: flex; flex-direction: column; gap: 10px; }
 .list-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid rgba(255,255,255,0.08); }

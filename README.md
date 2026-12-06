@@ -54,6 +54,8 @@ The `/cielo` view calculates the Sun, Moon, planet, star and constellation posit
 
 The dashboard's "Condiciones para observar" card combines three keyless sources: [NOAA SWPC](https://services.swpc.noaa.gov/) (planetary K index and OVATION aurora probability at the observer's nearest grid cell) and [Open-Meteo](https://open-meteo.com/) (current cloud cover). Each source fails independently; the raw aurora grid is cached for 15 minutes and the combined results for 10 minutes.
 
+The location card can also search for cities using Open-Meteo's keyless geocoding API. The dashboard's observing guide uses the locally calculated sky positions and current cloud cover to suggest visible targets; it only recommends night-sky objects after civil twilight.
+
 ## Launches
 
 `/lanzamientos` shows upcoming launches from [The Space Devs · Launch Library 2](https://thespacedevs.com/llapi) (no key). The dashboard includes a live countdown card and the launches view can play available YouTube webcasts inside the app. Responses are cached for 5 minutes.

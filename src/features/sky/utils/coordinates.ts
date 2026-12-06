@@ -1,5 +1,7 @@
 import * as Astronomy from 'astronomy-engine';
 
+import { rightAscensionDegreesToHours } from '@/shared/utils/astronomyCoordinates';
+
 import type {
   CatalogConstellationLine,
   CatalogStar,
@@ -51,10 +53,16 @@ export function getSkyBodies(date: Date, observer: Astronomy.Observer): SkyBody[
   });
 }
 
-/** Horizontal position of the catalog stars (J2000 RA in hours) for a date and observer. */
+/** Horizontal position of catalog stars (J2000 RA in degrees) for a date and observer. */
 export function getStarPositions(date: Date, observer: Astronomy.Observer, catalog: CatalogStar[]): SkyStar[] {
   return catalog.map((star) => {
-    const horizontal = Astronomy.Horizon(date, observer, star.ra, star.dec, 'normal');
+    const horizontal = Astronomy.Horizon(
+      date,
+      observer,
+      rightAscensionDegreesToHours(star.ra),
+      star.dec,
+      'normal',
+    );
     return {
       id: String(star.id),
       magnitude: star.mag,
@@ -98,7 +106,7 @@ export function projectHorizontal(
   };
 }
 
-/** Projects constellation line vertices, breaking segments that dip below the horizon. */
+/** Projects catalog line vertices (RA/Dec in degrees), breaking segments below the horizon. */
 export function projectConstellationLines(
   catalog: CatalogConstellationLine[],
   date: Date,
@@ -110,7 +118,7 @@ export function projectConstellationLines(
     id: constellation.id,
     segments: constellation.lines.map((line) =>
       line.map(([ra, dec]) => {
-        const horizontal = Astronomy.Horizon(date, observer, ra, dec, 'normal');
+        const horizontal = Astronomy.Horizon(date, observer, rightAscensionDegreesToHours(ra), dec, 'normal');
         return projectHorizontal(horizontal.altitude, horizontal.azimuth, center, radius);
       }),
     ),
