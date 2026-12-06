@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 
 import { useLocation } from '@/features/astronomy/composables/useLocation';
 import ConstellationMap from '../components/ConstellationMap.vue';
+import ConstellationPhoto from '../components/ConstellationPhoto.vue';
 import { CONSTELLATIONS, type Constellation } from '../data/constellations';
 import { getSeason, getVisibleConstellations, type Season } from '../utils/visibility';
 
@@ -50,6 +51,7 @@ function showInSky(constellation: Constellation) {
 
     <div class="grid">
       <article v-for="c in displayed" :key="c.id" v-reveal class="card constellation-card">
+        <ConstellationPhoto :constellation="c" />
         <ConstellationMap :constellation="c" :active="visibleIds.has(c.id)" class="map" />
         <div class="card-top">
           <span class="latin">{{ c.latin }}</span>
